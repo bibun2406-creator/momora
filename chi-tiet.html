@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chi tiết sản phẩm · MOMORA</title>
+  <meta name="description" content="Chọn phân loại, số lượng và thêm sản phẩm MOMORA vào giỏ hàng.">
+  <meta property="og:title" content="Sản phẩm MOMORA">
+  <meta property="og:image" content="assets/logo.webp">
+  <meta name="theme-color" content="#0a8cff">
+  <link rel="icon" href="assets/logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#noi-dung">Bỏ qua menu</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="MOMORA, trang giới thiệu"><img src="assets/logo.webp" alt="MOMORA" width="720" height="480"></a>
+      <nav class="nav" aria-label="Danh mục">
+        <a href="index.html">Giới thiệu</a>
+        <a href="san-pham.html" aria-current="page">Sản phẩm</a>
+        <a href="gio-hang.html" data-cart-link>
+          <svg class="nav__icon-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h15l-1.5 8.5a2 2 0 0 1-2 1.5H9a2 2 0 0 1-2-1.6L5 3H2"/><circle cx="9.5" cy="20.5" r="1.2"/><circle cx="17.5" cy="20.5" r="1.2"/></svg>
+          Giỏ hàng <span class="badge" data-cart-count hidden>0</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="noi-dung" class="wrap">
+    <nav class="crumbs" aria-label="Đường dẫn"><a class="link" href="san-pham.html">Sản phẩm</a> / <span data-crumb></span></nav>
+    <div class="detail" data-detail></div>
+    <section class="related" aria-labelledby="related-title">
+      <h2 id="related-title">Có thể bạn cũng thích</h2>
+      <div class="grid" data-related></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <img src="assets/logo.webp" alt="MOMORA" width="720" height="480" loading="lazy">
+      <p>Photobook và móc khóa acrylic in ảnh của bạn. © 2026 MOMORA</p>
+      <nav class="footer-links" aria-label="Liên kết cuối trang">
+        <a class="link" href="index.html">Giới thiệu</a>
+        <a class="link" href="san-pham.html">Sản phẩm</a>
+        <a class="link" href="https://www.facebook.com/momora.template" target="_blank" rel="noopener">Page Facebook MOMORA</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    (function () {
+      const { cart, money, findProduct, toast, productCard } = window.MOMORA;
+      const p = findProduct(new URLSearchParams(location.search).get('id'));
+      const box = document.querySelector('[data-detail]');
+      if (!p) {
+        box.innerHTML = '<div class="empty"><p>Không tìm thấy sản phẩm này.</p><p><a class="btn" href="san-pham.html">Xem tất cả sản phẩm</a></p></div>';
+        document.querySelector('.related').hidden = true;
+        return;
+      }
+      document.title = `${p.name} · MOMORA`;
+      document.querySelector('[data-crumb]').textContent = p.name;
+      const ship = window.MOMORA_CONFIG.SHIPPING_FEE;
+
+      box.innerHTML = `
+        <div class="detail__media"><img src="${p.image}" alt="${p.alt}" width="600" height="600"></div>
+        <div class="detail__info">
+          <span class="tag">${window.MOMORA_CATEGORIES[p.category]}</span>
+          <h1>${p.name}</h1>
+          <p class="detail__price">${money(p.price)}</p>
+          <p class="detail__summary">${p.summary}</p>
+          ${p.variants.length ? `<div><span class="field-label" id="opt-label">Số trang</span>
+            <div class="options" role="group" aria-labelledby="opt-label">
+              ${p.variants.map((v, i) => `<button class="option" type="button" data-variant="${v}" aria-pressed="${i === 0}">${v}</button>`).join('')}
+            </div></div>` : ''}
+          <div><label class="field-label" for="qty">Số lượng</label>
+            <div class="qty">
+              <button type="button" data-step="-1" aria-label="Giảm số lượng">−</button>
+              <input id="qty" type="number" inputmode="numeric" min="1" max="99" value="1">
+              <button type="button" data-step="1" aria-label="Tăng số lượng">+</button>
+            </div></div>
+          <div class="detail__actions">
+            <button class="btn btn--ghost" type="button" data-add>Thêm vào giỏ hàng</button>
+            <button class="btn" type="button" data-buy>Mua ngay</button>
+          </div>
+          <div class="info-box">
+            <h2>Bạn nhận được</h2>
+            <ul>${p.includes.map((x) => `<li>${x}</li>`).join('')}</ul>
+          </div>
+          <div class="info-box">
+            <h2>MOMORA làm sổ cho bạn thế nào</h2>
+            <ul>
+              <li>Bạn tải ảnh lên khi đặt hàng, nhóm chỉnh ảnh theo template đã chọn.</li>
+              <li>Nhóm gửi bản xem trước có watermark qua tin nhắn page để bạn duyệt.</li>
+              <li>Sửa miễn phí tối đa 2 lần; lỗi do nhóm thì không tính lượt.</li>
+              <li>Phí ship ${money(ship)} một đơn. Chuyển khoản trước hoặc trả khi nhận hàng (COD).</li>
+            </ul>
+          </div>
+        </div>`;
+
+      let variant = p.variants[0] || '';
+      const qtyInput = box.querySelector('#qty');
+      const readQty = () => Math.min(99, Math.max(1, parseInt(qtyInput.value, 10) || 1));
+      box.querySelectorAll('[data-variant]').forEach((b) => b.addEventListener('click', () => {
+        variant = b.dataset.variant;
+        box.querySelectorAll('[data-variant]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      }));
+      box.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { qtyInput.value = Math.min(99, Math.max(1, readQty() + Number(b.dataset.step))); }));
+      qtyInput.addEventListener('change', () => { qtyInput.value = readQty(); });
+
+      // ảnh sản phẩm bay vào giỏ hàng
+      function flyToCart() {
+        const from = box.querySelector('.detail__media img');
+        const to = document.querySelector('[data-cart-link]');
+        if (!window.gsap || window.MOMORA.reducedMotion() || !from || !to) return;
+        const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+        const ghost = from.cloneNode();
+        ghost.alt = '';
+        Object.assign(ghost.style, { position: 'fixed', left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px', borderRadius: '28px', zIndex: 80, pointerEvents: 'none' });
+        document.body.append(ghost);
+        gsap.to(ghost, {
+          x: b.left + b.width / 2 - (a.left + a.width / 2), y: b.top + b.height / 2 - (a.top + a.height / 2),
+          scale: 0.08, opacity: 0.4, borderRadius: '50%', duration: 0.75, ease: 'power2.in', onComplete: () => ghost.remove(),
+        });
+      }
+
+      box.querySelector('[data-add]').addEventListener('click', () => {
+        cart.add(p.id, variant, readQty());
+        flyToCart();
+        toast(`Đã thêm ${p.name}${variant ? ' (' + variant + ')' : ''} vào giỏ hàng`);
+      });
+      box.querySelector('[data-buy]').addEventListener('click', () => {
+        cart.add(p.id, variant, readQty());
+        location.href = 'gio-hang.html';
+      });
+
+      // gợi ý 3 sản phẩm khác, ưu tiên khác loại
+      const others = window.MOMORA_PRODUCTS.filter((x) => x.id !== p.id).sort((x, y) => (x.category === p.category) - (y.category === p.category));
+      document.querySelector('[data-related]').innerHTML = others.slice(0, 3).map(productCard).join('');
+    })();
+  </script>
+</body>
+</html>
