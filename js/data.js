@@ -1,5 +1,6 @@
 // ===== DANH SÁCH SẢN PHẨM =====
 // Sửa giá ở đây VÀ trong apps-script/Code.gs (bảng PRICES), rồi triển khai lại Apps Script, để số tiền trên web và trong Sheets khớp nhau.
+// `maxPhotos`: số ảnh tối đa khách tải lên cho món này (không ghi thì theo MAX_PHOTOS_PER_ITEM trong config.js).
 // `meta`: dòng nhỏ dưới tên trên thẻ sản phẩm (không có thì ghi "In ảnh của bạn"). `image`: ảnh đại diện (thẻ sản phẩm, giỏ hàng). `images`: các ảnh xem ở trang chi tiết (không có thì dùng `image`).
 // Ảnh nên có nền trong suốt hoặc nền giấy, web tự đặt nền giấy phía sau.
 window.MOMORA_CATEGORIES = {
@@ -61,6 +62,7 @@ window.MOMORA_PRODUCTS = [
     category: 'moc-khoa',
     price: 10000,
     variants: [],
+    maxPhotos: 1,
     image: 'assets/san-pham/moc-khoa-4.webp',
     images: [4, 1, 2, 3].map((n) => `assets/san-pham/moc-khoa-${n}.webp`),
     alt: 'Móc khóa tròn in ảnh, có khoen kim loại',
@@ -73,6 +75,7 @@ window.MOMORA_PRODUCTS = [
     category: 'thiep',
     price: 15000,
     variants: [],
+    maxPhotos: 1,
     image: 'assets/thiep/mat-truoc.webp',
     images: ['assets/thiep/mat-truoc.webp', 'assets/thiep/mat-trong.webp', 'assets/thiep/mat-ngoai.webp'],
     alt: 'Thiệp couple Forever and always, ảnh đôi trong khung tròn có nơ đỏ',
@@ -85,6 +88,7 @@ window.MOMORA_PRODUCTS = [
     category: 'thiep',
     price: 15000,
     variants: [],
+    maxPhotos: 7,
     image: 'assets/thiep-sinh-nhat/mat-truoc.webp',
     images: ['assets/thiep-sinh-nhat/mat-truoc.webp', 'assets/thiep-sinh-nhat/mat-trong.webp', 'assets/thiep-sinh-nhat/mat-ngoai.webp'],
     alt: 'Thiệp sinh nhật, bìa số 20 và chữ Happy Birthday',
@@ -97,6 +101,7 @@ window.MOMORA_PRODUCTS = [
     category: 'combo',
     price: 99000,
     variants: [],
+    maxPhotos: 27, // sổ 25 + thiệp 1 + móc khóa 1
     image: 'assets/san-pham/combo-couple-1.webp',
     images: ['assets/san-pham/combo-couple-1.webp', 'assets/san-pham/combo-couple-2.webp', SO_MAU[0], 'assets/thiep/mat-truoc.webp', 'assets/san-pham/moc-khoa-4.webp'],
     alt: 'Combo couple: hộp quà có photobook Our Love Story, thiệp và 2 móc khóa',
@@ -109,6 +114,7 @@ window.MOMORA_PRODUCTS = [
     category: 'combo',
     price: 99000,
     variants: [],
+    maxPhotos: 33, // sổ 25 + thiệp 7 + móc khóa 1
     image: 'assets/san-pham/combo-sinh-nhat-1.webp',
     images: ['assets/san-pham/combo-sinh-nhat-1.webp', 'assets/san-pham/combo-sinh-nhat-2.webp', SO_SINH_NHAT[0], 'assets/thiep-sinh-nhat/mat-truoc.webp', 'assets/thiep-sinh-nhat/mat-trong.webp', 'assets/san-pham/moc-khoa-5.webp'],
     alt: 'Combo sinh nhật: hộp quà có photobook sinh nhật, thiệp sinh nhật và 1 móc khóa',

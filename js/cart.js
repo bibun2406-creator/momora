@@ -4,6 +4,8 @@
   const O = window.MOMORA_ORDER;
   const cfg = window.MOMORA_CONFIG;
   const MAX = cfg.MAX_PHOTOS_PER_ITEM;
+  // số ảnh tối đa của từng món: `maxPhotos` trong data.js (thiệp, móc khóa), không ghi thì theo MAX_PHOTOS_PER_ITEM
+  const maxPhotos = (key) => (cart.lines().find((l) => l.key === key) || { product: {} }).product.maxPhotos || MAX;
   const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   const LAST_ORDER_KEY = 'momora-last-order';
   const app = document.querySelector('[data-app]');
@@ -142,7 +144,7 @@
         </div>
         <div class="form panel">
           <h2>Tải ảnh lên</h2>
-          <p class="line__meta">Mỗi sản phẩm cần ít nhất 1 ảnh, tối đa ${MAX} ảnh (JPG, PNG hoặc WEBP).</p>
+          <p class="line__meta">Mỗi sản phẩm cần ít nhất 1 ảnh (JPG, PNG hoặc WEBP), số ảnh tối đa ghi cạnh tên sản phẩm.</p>
           ${lines.map(uploadBox).join('')}
         </div>
         <p class="notice notice--error" data-error hidden></p>
@@ -161,7 +163,7 @@
     const box = app.querySelector(`[data-upload="${CSS.escape(key)}"]`);
     if (!box) return;
     const list = state.photos.get(key) || [];
-    box.querySelector('[data-count]').textContent = `${list.length}/${MAX} ảnh`;
+    box.querySelector('[data-count]').textContent = `${list.length}/${maxPhotos(key)} ảnh`;
     const thumbs = box.querySelector('[data-thumbs]');
     thumbs.replaceChildren(...list.map((p, i) => {
       const t = document.createElement('div');
@@ -185,13 +187,14 @@
   }
   function addFiles(key, files) {
     const list = state.photos.get(key) || [];
+    const max = maxPhotos(key);
     let skipped = 0;
     for (const file of files) {
-      if (!TYPES.includes(file.type) || list.length >= MAX) { skipped++; continue; }
+      if (!TYPES.includes(file.type) || list.length >= max) { skipped++; continue; }
       list.push({ id: 'p' + ++photoSeq, file, url: URL.createObjectURL(file) });
     }
     state.photos.set(key, list);
-    setUploadError(key, skipped ? `Bỏ qua ${skipped} ảnh (không phải JPG/PNG/WEBP hoặc đã đủ ${MAX} ảnh).` : '');
+    setUploadError(key, skipped ? `Bỏ qua ${skipped} ảnh (không phải JPG/PNG/WEBP hoặc đã đủ ${max} ảnh).` : '');
     renderThumbs(key);
   }
   function removePhoto(key, id) {
