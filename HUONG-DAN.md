@@ -24,7 +24,7 @@ Khi chưa cài Apps Script (bước 2), web chạy ở **chế độ thử**: b�
 
 ## 2. Cài Google Apps Script để nhận đơn
 
-Ví dụ: khách An đặt hàng thì Drive có thư mục `MMR001` chứa ảnh của An, còn Sheets có thêm một dòng ghi tên, sản phẩm, tổng đơn, cách thanh toán và link thư mục ảnh.
+Ví dụ: khách An đặt 2 món thì Drive có thư mục `MMR001`, bên trong chia thư mục con cho từng món (`01 - Combo couple`, `02 - Photobook My Aura`) chứa ảnh của món đó, còn Sheets có thêm một dòng ghi tên, sản phẩm, tổng đơn, cách thanh toán và link thư mục ảnh.
 
 1. Vào Google Drive, tạo thư mục **MOMORA - Ảnh khách**. Mở thư mục đó và nhìn thanh địa chỉ, ví dụ `https://drive.google.com/drive/folders/1AbCdEf...`. Phần sau `folders/` là **ID thư mục**; copy lại.
 2. Tạo một Google Sheets mới, đặt tên **MOMORA - Đơn hàng**.

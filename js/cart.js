@@ -317,15 +317,16 @@
     prog.hidden = false;
     const code = state.order.code;
     const jobs = [];
-    cart.lines().forEach((l) => (state.photos.get(l.key) || []).forEach((p, i) => jobs.push({ l, p, i })));
+    cart.lines().forEach((l, k) => (state.photos.get(l.key) || []).forEach((p, i) => jobs.push({ l, k, p, i })));
     try {
       for (let j = 0; j < jobs.length; j++) {
-        const { l, p, i } = jobs[j];
+        const { l, k, p, i } = jobs[j];
         if (!state.uploaded.has(p.id)) {
           txt.textContent = `Đang gửi ảnh ${j + 1}/${jobs.length}…`;
           let img;
           try { img = await O.compressImage(p.file); } catch { throw new Error(`ảnh "${p.file.name}" không mở được, bạn quay lại chọn ảnh khác`); }
-          await O.call({ action: 'upload', code, name: `${String(j + 1).padStart(2, '0')} - ${lineLabel(l)} - ${i + 1}.jpg`, mime: img.mime, data: img.data });
+          // item: Apps Script cất ảnh vào thư mục con của từng món trong thư mục đơn
+          await O.call({ action: 'upload', code, item: `${String(k + 1).padStart(2, '0')} - ${lineLabel(l)}`, name: `${String(j + 1).padStart(2, '0')} - ${lineLabel(l)} - ${i + 1}.jpg`, mime: img.mime, data: img.data });
           state.uploaded.add(p.id);
         }
         bar.style.width = ((j + 1) / (jobs.length + 1)) * 100 + '%';

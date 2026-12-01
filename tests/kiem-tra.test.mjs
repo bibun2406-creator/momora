@@ -74,7 +74,7 @@ test('bảng giá trong Apps Script khớp với web, server tự tính tiền',
   const w = browser();
   const gs = { console };
   vm.createContext(gs);
-  vm.runInContext(read('apps-script/Code.gs') + '\nthis.PRICES = PRICES; this.priceItems = priceItems; this.ZONES = ZONES; this.VARIANTS = VARIANTS;', gs);
+  vm.runInContext(read('apps-script/Code.gs') + '\nthis.PRICES = PRICES; this.priceItems = priceItems; this.ZONES = ZONES; this.VARIANTS = VARIANTS; this.countImages = countImages; this.itemFolder = itemFolder;', gs);
   for (const p of w.MOMORA_PRODUCTS) {
     assert.equal(gs.PRICES[p.id], p.price, `giá ${p.id} lệch giữa data.js và Code.gs`);
     for (const v of p.variants) assert.ok(gs.VARIANTS.includes(v), `phân loại "${v}" của ${p.id} chưa có trong VARIANTS của Code.gs`);
@@ -90,6 +90,23 @@ test('bảng giá trong Apps Script khớp với web, server tự tính tiền',
   assert.throws(() => gs.priceItems(items, ''), /khu vực/);
   assert.throws(() => gs.priceItems([{ id: 'khong-co', qty: 1 }], 'khac'));
   assert.throws(() => gs.priceItems([{ id: 'combo-couple', variant: '', qty: 0 }], 'khac'));
+
+  // Drive giả: ảnh chia vào thư mục con từng món, đếm ảnh phải gồm cả ảnh trong thư mục con
+  const iter = (a) => { let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; };
+  const dir = (name, files = [], subs = []) => ({
+    name, files, subs,
+    getFiles: () => iter(files), getFolders: () => iter(subs),
+    getFoldersByName: (n) => iter(subs.filter((s) => s.name === n)),
+    createFolder: (n) => { const d = dir(n); subs.push(d); return d; },
+  });
+  const order = dir('MMR001', ['anh-cu.jpg']);
+  const a = gs.itemFolder(order, '01 - Combo couple');
+  assert.equal(gs.itemFolder(order, '01 - Combo couple'), a, 'món đã có thư mục thì dùng lại, không tạo trùng');
+  a.files.push('1.jpg', '2.jpg');
+  gs.itemFolder(order, '02 - Photobook a/b').files.push('3.jpg');
+  assert.deepEqual(order.subs.map((s) => s.name), ['01 - Combo couple', '02 - Photobook a-b']);
+  assert.equal(gs.itemFolder(order, ''), order, 'không có tên món thì để thẳng trong thư mục đơn');
+  assert.equal(gs.countImages(order), 4);
 });
 
 test('4 trang HTML tải CSS/JS cùng một số phiên bản ?v=', () => {
