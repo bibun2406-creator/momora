@@ -93,7 +93,8 @@ const DEFS = `<defs>
   <linearGradient id="acrylic" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4FAFF" stop-opacity=".95"/><stop offset="1" stop-color="#D6E9FF" stop-opacity=".85"/></linearGradient>
   <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1D2B4F" flood-opacity=".18"/></filter>
 </defs>`;
-const ground = `<rect width="600" height="600" fill="url(#bg)"/><rect width="600" height="600" fill="url(#dotsSoft)"/>`;
+// nền trong suốt: web tự đặt nền giấy (--nen-giay) phía sau mọi ảnh sản phẩm
+const ground = '';
 
 // Quyển sổ nhìn chính diện, ảnh polaroid trên bìa
 function book({ x = 150, y = 92, rot = -5, spine, photoBg, chars, stickers = '' }) {

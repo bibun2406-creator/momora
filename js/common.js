@@ -76,7 +76,7 @@
 
   // Thẻ sản phẩm dùng chung cho trang Sản phẩm và mục "Có thể bạn thích"
   function productCard(p) {
-    const from = p.variants.length ? `<span class="card__meta">${p.variants.join(' · ')}</span>` : '<span class="card__meta">In ảnh của bạn</span>';
+    const from = `<span class="card__meta">${p.meta || (p.variants.length ? p.variants.join(' · ') : 'In ảnh của bạn')}</span>`;
     return `<a class="card" href="chi-tiet.html?id=${p.id}" data-category="${p.category}">
       <span class="card__media"><img src="${p.image}" alt="${p.alt}" width="600" height="600" loading="lazy"></span>
       <span class="card__body">
@@ -90,6 +90,15 @@
 
   window.MOMORA = { cart, money, findProduct, toast, productCard, reducedMotion, updateBadge };
   document.addEventListener('DOMContentLoaded', () => updateBadge(false));
+  // Nút "Quay lại" đầu trang: khách đi từ trang khác của web tới thì về đúng trang đó (giữ bộ lọc, vị trí cuộn);
+  // mở thẳng từ link ngoài thì đi theo href (trang cha). Trang nào cần xử lý riêng thì gọi preventDefault trước.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-page-back]');
+    if (!a || e.defaultPrevented) return;
+    let fromHere = false;
+    try { fromHere = new URL(document.referrer).origin === location.origin; } catch { /* không có trang trước */ }
+    if (fromHere && history.length > 1) { e.preventDefault(); history.back(); }
+  });
   // giỏ thay đổi ở tab khác thì cập nhật số trên menu
   window.addEventListener('storage', (e) => { if (e.key === CART_KEY) updateBadge(false); });
 })();

@@ -8,7 +8,7 @@
 | `san-pham.html` | Trang Sản phẩm, có bộ lọc |
 | `chi-tiet.html` | Trang chi tiết một sản phẩm (ví dụ `chi-tiet.html?id=combo-couple`) |
 | `gio-hang.html` | Giỏ hàng, điền thông tin, tải ảnh, thanh toán |
-| `js/config.js` | **Cấu hình shop**: link Apps Script, tài khoản ngân hàng, phí ship, page Facebook |
+| `js/config.js` | **Cấu hình shop**: link Apps Script, tài khoản ngân hàng, page Facebook |
 | `js/data.js` | **Danh sách sản phẩm và giá** |
 | `apps-script/Code.gs` | Code dán vào Google Apps Script để nhận đơn |
 | `assets/` | Logo, nền chấm bi, hình nhân vật, ảnh sản phẩm |
@@ -62,14 +62,21 @@ BANK: {
 
 Khi khách chọn "Chuyển khoản trước", mã QR sẽ tự điền **số tiền = tổng đơn** và **nội dung = mã đơn** (ví dụ MMR001). Nếu chưa điền tài khoản, web hiện lời nhắn để khách nhắn page hỏi thông tin chuyển khoản.
 
+**Nhận tiền qua Quỹ MoMo (đang dùng):** `bankId: '971025'` (mã của ví MoMo) và `accountNo` là mã tài khoản bắt đầu bằng `PSG...`, ghi dưới mã QR Quỹ trong app MoMo. Đổi sang Quỹ hoặc tài khoản khác thì sửa 3 dòng trong `BANK`, rồi quét thử mã QR ở bước Thanh toán bằng app ngân hàng để xem tên người nhận, số tiền, nội dung đã đúng chưa.
+
 ## 4. Đổi giá, tên sản phẩm, ảnh
 
 - **Giá:** sửa `price` trong `js/data.js` **và** sửa số tương ứng trong bảng `PRICES` của `Code.gs`. Sau đó triển khai lại Apps Script (phiên bản mới).
   - Apps Script tự tính tiền theo bảng của nó, để không ai sửa được số tiền từ trình duyệt.
   - Chạy lệnh `node --test tests/kiem-tra.test.mjs` để kiểm tra 2 bảng giá đã khớp nhau chưa.
 - **Ảnh sản phẩm thật:** chép ảnh (nên là ảnh vuông, ví dụ 1200×1200) vào `assets/san-pham/`, rồi sửa dòng `image` trong `js/data.js`.
-- **Ảnh khách hàng trong sổ, khung, móc khóa:** đang là hình minh họa trong `assets/nhan-vat/`. Thay bằng ảnh PNG đã tách nền, cùng tên file, là trang Giới thiệu đổi theo.
-- **Phí ship:** sửa `SHIPPING_FEE` trong `js/config.js` **và** trong `Code.gs`.
+- **Sổ mẫu đầu trang (sổ couple):** 12 trang nằm ở `assets/so-mau/01.webp` đến `12.webp` (01 là bìa trước, 12 là bìa sau). Thay file cùng tên là sổ đổi theo. Thêm hoặc bớt trang thì sửa phần sổ trong `index.html` (mỗi tờ gồm 2 trang) và số trang ở dòng `pages('so-mau', 12)` trong `js/data.js`.
+- **Sổ sinh nhật / My Aura:** trang nằm ở `assets/so-sinh-nhat/` (12 trang) và `assets/so-my-aura/` (16 trang). Thêm hoặc bớt trang thì sửa số trang ở dòng `pages(...)` trong `js/data.js`.
+- **Thiệp sinh nhật:** `assets/thiep-sinh-nhat/` gồm `mat-ngoai.webp` (mặt ngoài), `mat-trong.webp` (mặt trong) và `mat-truoc.webp` (nửa trái mặt ngoài, là bìa thiệp).
+- **Ảnh combo và móc khóa ghép sẵn** (`assets/san-pham/combo-*.webp`, `moc-khoa-*.webp`): đổi ảnh sổ, thiệp hoặc móc khóa xong thì chạy `python tools/ghep-anh.py` để ghép lại.
+- **Thiệp mẫu:** `assets/thiep/mat-ngoai.webp` là mặt ngoài (nửa dưới là mặt trước thiệp), `mat-trong.webp` là mặt trong. Vạch gập phải nằm đúng giữa ảnh.
+- **Móc khóa mẫu:** đang dùng hình minh họa trong `assets/nhan-vat/`. Chép ảnh thật vào `assets/`, rồi sửa `src` của 4 thẻ `img` trong phần móc khóa ở `index.html`. Ảnh vuông là đẹp nhất, vì sẽ được cắt tròn.
+- **Phí ship:** làng đại học miễn phí, nơi khác chưa tính (nhóm báo qua fanpage). Quy tắc nằm ở `ZONES` trong `js/order.js` **và** `ZONES`, `SHIP_TYPES` trong `Code.gs`; sửa thì sửa cả hai.
 
 ## 5. Đưa web lên mạng bằng GitHub Pages (miễn phí)
 
@@ -88,6 +95,6 @@ Khi khách chọn "Chuyển khoản trước", mã QR sẽ tự điền **số t
 ## 6. Những điều cần biết
 
 - **Nút "Nhắn tin cho MOMORA"** mở Messenger kèm sẵn mã đơn. Tin soạn sẵn chỉ chắc chắn hoạt động trên điện thoại. Trên máy tính, Messenger có thể không tự điền, nên trang có thêm nút "Sao chép mã đơn".
-- **Ảnh khách tải lên** được web tự thu nhỏ về cạnh dài 2400px (JPG), đủ in sổ nhỏ. Mỗi sản phẩm nhận tối đa 20 ảnh; đổi số này ở `MAX_PHOTOS_PER_ITEM`.
+- **Ảnh khách tải lên** được web tự thu nhỏ về cạnh dài 2400px (JPG), đủ in sổ nhỏ. Mỗi sản phẩm nhận tối đa 25 ảnh; đổi số này ở `MAX_PHOTOS_PER_ITEM` trong `js/config.js`.
 - **Link Apps Script để công khai**, nên ai có link cũng gửi được đơn rác. Nếu gặp, nhóm xóa dòng trong Sheets và thư mục trong Drive.
 - **Hiệu ứng chuyển động:** nếu máy tắt "Animation effects" (Windows) hoặc bật "Giảm chuyển động" (điện thoại), web tắt các hiệu ứng tự chạy. Sổ lật, khung ảnh và móc khóa vẫn chạy khi bạn bấm hoặc rê chuột, nhưng nhẹ hơn.

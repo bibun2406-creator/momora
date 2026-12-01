@@ -9,10 +9,13 @@
     return /^0\d{9}$/.test(d) ? d : null;
   }
 
-  function totals(lines, ship = cfg.SHIPPING_FEE) {
+  // Khu vực giao hàng: làng đại học miễn phí ship (0); nơi khác MOMORA báo phí ship qua fanpage
+  // nên phí ship là null (chưa tính) và không cộng vào tổng. Phải khớp với ZONES trong apps-script/Code.gs.
+  const ZONES = { 'lang-dai-hoc': 0, khac: null };
+  function totals(lines, zone) {
     const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
-    const fee = lines.length ? ship : 0;
-    return { subtotal, ship: fee, total: subtotal + fee };
+    const ship = zone in ZONES ? ZONES[zone] : null;
+    return { subtotal, ship, total: subtotal + (ship || 0) };
   }
 
   // Ảnh QR VietQR đã điền sẵn số tiền và nội dung chuyển khoản (= mã đơn)
@@ -53,7 +56,7 @@
     await sleep(payload.action === 'upload' ? 120 : 400);
     if (payload.action === 'reserve') {
       const lines = payload.items.map((i) => ({ price: window.MOMORA_PRODUCTS.find((p) => p.id === i.id).price, qty: i.qty }));
-      return { ok: true, code: payload.code || 'DEMO' + String(Math.floor(Math.random() * 900) + 100), ...totals(lines) };
+      return { ok: true, code: payload.code || 'DEMO' + String(Math.floor(Math.random() * 900) + 100), ...totals(lines, payload.zone) };
     }
     return { ok: true };
   }

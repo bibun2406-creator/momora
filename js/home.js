@@ -1,15 +1,11 @@
-// ===== Trang Giới thiệu: sổ lật, nhân vật bước ra khỏi khung, móc khóa đung đưa =====
+// ===== Trang Giới thiệu: sổ lật, thiệp mở, móc khóa đung đưa =====
 (function () {
-  const { money, reducedMotion } = window.MOMORA;
+  const { reducedMotion } = window.MOMORA;
   const gsap = window.gsap;
-  const still = !gsap; // không tải được GSAP: vẫn lật sổ, bật khung được, chỉ là không có chuyển động
+  const still = !gsap; // không tải được GSAP: vẫn lật sổ, mở thiệp được, chỉ là không có chuyển động
   // Máy bật "giảm chuyển động": bỏ hiệu ứng tự chạy, còn hiệu ứng do người dùng bấm/rê chuột thì chạy nhẹ hơn
   const calm = reducedMotion();
   const FLIP_TIME = calm ? 0.5 : 0.9;
-
-  // Giá thấp nhất lấy từ data.js để khỏi sửa tay khi đổi giá
-  const minPrice = Math.min(...window.MOMORA_PRODUCTS.map((p) => p.price));
-  document.querySelectorAll('[data-min-price]').forEach((el) => { el.textContent = 'Từ ' + money(minPrice); });
 
   // ---------- Sổ lật 3D ----------
   const book = document.querySelector('[data-book]');
@@ -20,8 +16,9 @@
     const prevBtn = book.querySelector('[data-prev]');
     const nextBtn = book.querySelector('[data-next]');
     const counter = book.querySelector('.book__count');
-    const LABELS = ['Bìa trước', 'Trang 1 – 2', 'Trang 3 – 4', 'Trang 5', 'Bìa sau'];
     let current = 0; // số tờ đã lật sang trái
+    // thêm/bớt tờ trong index.html là nhãn tự đúng: mở ra luôn thấy trang chẵn bên trái, trang lẻ bên phải
+    const label = () => (current === 0 ? 'Bìa trước' : current === n ? 'Bìa sau' : `Trang ${current * 2} – ${current * 2 + 1}`);
 
     // sổ gấp thì dời sang để bìa nằm giữa; mở thì hiện đủ 2 trang
     const shift = () => (current === 0 ? -25 : current === n ? 25 : 0);
@@ -35,7 +32,7 @@
       if (still) leaf.style.transform = `rotateY(${deg}deg)`;
     }
     function update() {
-      counter.textContent = LABELS[current];
+      counter.textContent = label();
       prevBtn.disabled = current === 0;
       nextBtn.disabled = current === n;
       if (still) stage.style.transform = `translateX(${shift()}%)`;
@@ -87,7 +84,7 @@
     }
   }
 
-  // ---------- Khung ảnh: nhân vật bước ra, ngôi sao bung ----------
+  // ---------- Ngôi sao bung (dùng khi mở thiệp và hộp combo) ----------
   const STAR_COLORS = ['#2fa2ff', '#ffc23d', '#ff7bb0', '#6cc4ff'];
   function burst(box) {
     const count = calm ? 5 : 10;
@@ -108,34 +105,25 @@
     }
   }
 
-  document.querySelectorAll('.frame').forEach((frame) => {
-    const pop = frame.querySelector('.frame__pop');
-    const img = pop.querySelector('img');
-    const stars = frame.querySelector('.frame__stars');
-    const radius = getComputedStyle(pop).getPropertyValue('--wr').trim() || '6px';
-    // chạy 1 con số t từ 0 đến 1 rồi tự dựng clip-path: mép trên và 2 bên mở ra, mép dưới giữ nguyên
-    const clip = { t: 0 };
-    const drawClip = () => { pop.style.clipPath = `inset(${-60 * clip.t}% ${-25 * clip.t}% 0% ${-25 * clip.t}% round ${radius})`; };
-    let out = false;
-    function show(on) {
-      if (on === out) return;
-      out = on;
-      if (still) {
-        clip.t = on ? 1 : 0;
-        drawClip();
-        img.style.transform = on ? 'translateY(-14%) scale(1.22)' : '';
-        return;
-      }
-      gsap.to(clip, { t: on ? 1 : 0, duration: on ? 0.45 : 0.4, ease: on ? 'power3.out' : 'power2.inOut', onUpdate: drawClip, overwrite: true });
-      gsap.to(img, { yPercent: on ? -14 : 0, scale: on ? 1.22 : 1, rotation: on ? gsap.utils.random(-5, 5) : 0, duration: on ? 0.6 : 0.4, ease: on ? 'back.out(2.2)' : 'power2.inOut' });
-      if (on) burst(stars);
-    }
-    frame.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(true); });
-    frame.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') show(false); });
-    frame.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') show(!out); });
-    frame.addEventListener('focus', () => show(true));
-    frame.addEventListener('blur', () => show(false));
-  });
+  // Thiệp mẫu và bộ mẫu combo: rê chuột thì mở, rời chuột thì đóng, điện thoại thì chạm để bật/tắt.
+  // Chuyển động nằm trong CSS (.is-open); ở đây chỉ bật tắt và bung sao.
+  function openOnHover(el) {
+    const stars = el.querySelector('.burst');
+    let open = false;
+    const toggle = (on) => {
+      if (on === open) return;
+      open = on;
+      el.classList.toggle('is-open', on);
+      if (on && !still) burst(stars);
+    };
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') toggle(true); });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') toggle(false); });
+    el.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') toggle(!open); });
+    el.addEventListener('focus', () => toggle(true));
+    el.addEventListener('blur', () => toggle(false));
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(!open); } });
+  }
+  document.querySelectorAll('[data-greeting], [data-giftset]').forEach(openOnHover);
 
   // ---------- Móc khóa: lò xo có giảm chấn, bị đẩy theo hướng chuột ----------
   {

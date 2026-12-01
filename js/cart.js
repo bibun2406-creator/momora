@@ -13,7 +13,7 @@
 
   const state = {
     step: 0,
-    info: { name: '', phone: '', address: '' },
+    info: { name: '', phone: '', address: '', zone: '' }, // zone: 'lang-dai-hoc' (freeship) hoặc 'khac' (phí ship báo sau)
     photos: new Map(), // key dòng giỏ hàng -> [{ id, file, url }]
     uploaded: new Set(), // ảnh đã gửi xong, để bấm "Thử đặt lại" không gửi trùng
     order: null, // { code, subtotal, ship, total } do Apps Script trả về
@@ -25,7 +25,13 @@
 
   const lineLabel = (l) => l.product.name + (l.variant ? ` (${l.variant})` : '');
   const lineItems = () => cart.lines().map((l) => ({ id: l.id, variant: l.variant, qty: l.qty }));
-  const clientTotals = () => O.totals(cart.lines().map((l) => ({ price: l.product.price, qty: l.qty })));
+  const clientTotals = (zone = state.info.zone) => O.totals(cart.lines().map((l) => ({ price: l.product.price, qty: l.qty })), zone);
+  const shipText = (ship) => (ship === 0 ? 'Miễn phí' : ship == null ? 'Chưa tính' : money(ship));
+  const ADDRESS_HINT = {
+    'lang-dai-hoc': 'VD: ĐH Công nghệ Thông tin, ĐH Nhân văn, ĐH Bách khoa, ĐH Khoa học Tự nhiên, ĐH Quốc tế, ĐH Kinh tế - Luật, ĐH Khoa học Sức khỏe, KTX khu A, KTX khu B...',
+    khac: 'Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành',
+  };
+  const addressHint = () => ADDRESS_HINT[state.info.zone] || ADDRESS_HINT.khac;
   const demoNotice = () => (O.isDemo() ? '<p class="notice">Chế độ thử: web chưa nối với Google Sheets nên đơn chưa được gửi đi (xem HUONG-DAN.md).</p>' : '');
   const readLastOrder = () => { try { return JSON.parse(localStorage.getItem(LAST_ORDER_KEY) || 'null'); } catch { return null; } };
 
@@ -49,7 +55,7 @@
       <h2>Tóm tắt đơn</h2>
       ${cart.lines().map((l) => `<div class="summary__row line__meta"><span>${lineLabel(l)} × ${l.qty}</span><span>${money(l.lineTotal)}</span></div>`).join('')}
       <div class="summary__row"><span>Tiền hàng</span><span>${money(t.subtotal)}</span></div>
-      <div class="summary__row"><span>Phí ship</span><span>${money(t.ship)}</span></div>
+      <div class="summary__row"><span>Phí ship</span><span>${shipText(t.ship)}</span></div>
       <div class="summary__row summary__row--total"><span>Tổng đơn</span><span>${money(t.total)}</span></div>
       ${button}
     </aside>`;
@@ -63,7 +69,7 @@
       app.innerHTML = `<div class="panel cart-empty">
         <img src="assets/nhan-vat/mai.svg" alt="" width="210" height="266">
         <h2>Giỏ hàng đang trống</h2>
-        <p>Chọn một photobook, móc khóa hoặc combo để bắt đầu nhé.</p>
+        <p>Chọn một photobook, móc khóa, thiệp hoặc combo để bắt đầu nhé.</p>
         <a class="btn" href="san-pham.html">Xem sản phẩm</a>
         ${last ? `<p class="notice">Đơn gần nhất của bạn: <strong>${last.code}</strong>. Nếu chưa nhắn page, bạn <a class="link" href="${O.messengerUrl(cfg.FACEBOOK_PAGE, last.code)}" target="_blank" rel="noopener">nhắn MOMORA kèm mã này</a> nhé.</p>` : ''}
       </div>`;
@@ -88,7 +94,7 @@
           </div>
         </article>`).join('')}
       </div>
-      ${summaryHtml(clientTotals(), '<button class="btn btn--block" type="button" data-next>Đặt hàng</button>')}
+      ${summaryHtml(clientTotals(''), '<button class="btn btn--block" type="button" data-next>Đặt hàng</button>')}
     </div>`;
   }
 
@@ -98,6 +104,18 @@
       ? `<textarea id="f-${id}" name="${id}" ${attrs} aria-describedby="e-${id}"></textarea>`
       : `<input id="f-${id}" name="${id}" type="${type}" ${attrs} aria-describedby="e-${id}">`;
     return `<div class="field" data-field="${id}"><label class="field-label" for="f-${id}">${label}</label>${control}<p class="field__error" id="e-${id}"></p></div>`;
+  }
+  // Chọn khu vực giao trước ô địa chỉ: làng đại học được freeship, nơi khác MOMORA báo phí ship qua fanpage
+  function zoneField() {
+    const c = (v) => (state.info.zone === v ? 'checked' : '');
+    return `<div class="field" data-field="zone">
+      <span class="field-label" id="zone-label">Khu vực giao hàng</span>
+      <div class="methods" role="radiogroup" aria-labelledby="zone-label">
+        <label class="method"><input type="radio" name="zone" value="lang-dai-hoc" ${c('lang-dai-hoc')}><strong>Các trường trong làng đại học</strong><span>Miễn phí ship</span></label>
+        <label class="method"><input type="radio" name="zone" value="khac" ${c('khac')}><strong>Khác</strong><span>Phí ship chưa tính, MOMORA báo sau qua fanpage</span></label>
+      </div>
+      <p class="field__error" id="e-zone"></p>
+    </div>`;
   }
   function uploadBox(l) {
     return `<div class="upload" data-upload="${l.key}">
@@ -119,7 +137,8 @@
           <h2>Thông tin nhận hàng</h2>
           ${field('name', 'Họ và tên', 'text', 'autocomplete="name"')}
           ${field('phone', 'Số điện thoại', 'tel', 'autocomplete="tel" inputmode="tel"')}
-          ${field('address', 'Địa chỉ giao đến', 'textarea', 'autocomplete="street-address"')}
+          ${zoneField()}
+          ${field('address', 'Địa chỉ giao đến', 'textarea', `autocomplete="street-address" placeholder="${addressHint()}"`)}
         </div>
         <div class="form panel">
           <h2>Tải ảnh lên</h2>
@@ -191,12 +210,13 @@
   }
 
   async function toPayment(form) {
-    state.info = { name: form.name.value.trim(), phone: form.phone.value.trim(), address: form.address.value.trim() };
+    state.info = { name: form.name.value.trim(), phone: form.phone.value.trim(), address: form.address.value.trim(), zone: form.zone.value };
     const errors = {};
     if (state.info.name.length < 2) errors.name = 'Bạn nhập họ và tên giúp MOMORA nhé.';
     if (!O.normalizePhone(state.info.phone)) errors.phone = 'Số điện thoại cần đủ 10 số, ví dụ 0912345678.';
+    if (!state.info.zone) errors.zone = 'Bạn chọn khu vực giao hàng giúp MOMORA nhé.';
     if (state.info.address.length < 8) errors.address = 'Bạn ghi rõ số nhà, đường, phường/xã, tỉnh/thành giúp nhé.';
-    ['name', 'phone', 'address'].forEach((k) => {
+    ['name', 'phone', 'zone', 'address'].forEach((k) => {
       const f = app.querySelector(`[data-field="${k}"]`);
       f.classList.toggle('is-error', !!errors[k]);
       f.querySelector('.field__error').textContent = errors[k] || '';
@@ -208,7 +228,7 @@
       if (none) { setUploadError(l.key, 'Bạn chọn ít nhất 1 ảnh cho sản phẩm này.'); missingPhoto = missingPhoto || l.key; }
     });
     const firstBad = Object.keys(errors)[0];
-    if (firstBad) return app.querySelector('#f-' + firstBad).focus();
+    if (firstBad) return app.querySelector(firstBad === 'zone' ? 'input[name="zone"]' : '#f-' + firstBad).focus();
     if (missingPhoto) return app.querySelector(`[data-upload="${CSS.escape(missingPhoto)}"] input`).focus();
 
     const btn = app.querySelector('[data-submit]');
@@ -217,7 +237,14 @@
     showError('');
     try {
       // đã có mã (khách quay lại sửa) thì Apps Script cập nhật đơn cũ, không cấp mã mới
-      const r = await O.call({ action: 'reserve', code: state.order && state.order.code, items: lineItems() });
+      const r = await O.call({ action: 'reserve', code: state.order && state.order.code, items: lineItems(), zone: state.info.zone });
+      // Apps Script chưa triển khai bảng giá mới thì dừng, không để mã QR đòi số tiền khác giỏ hàng
+      if (r.total !== clientTotals().total) {
+        showError('Giá trên web đang được cập nhật nên chưa đặt được hàng. Bạn nhắn page MOMORA giúp chúng mình nhé.');
+        btn.disabled = false;
+        btn.textContent = 'Tiếp theo';
+        return;
+      }
       state.order = { code: r.code, subtotal: r.subtotal, ship: r.ship, total: r.total };
       go(2);
     } catch (err) {
@@ -232,6 +259,7 @@
     const o = state.order;
     if (!o) return go(1);
     const qr = O.qrUrl(cfg.BANK, o.total, o.code);
+    const later = state.info.zone === 'khac'; // phí ship chưa tính, chốt qua fanpage
     const checked = (v) => (state.payment === v ? 'checked' : '');
     app.innerHTML = `${demoNotice()}<div class="checkout">
       <div class="checkout__main">
@@ -239,8 +267,8 @@
           <h2>Chọn cách thanh toán</h2>
           <p>Mã đơn của bạn: <strong>${o.code}</strong></p>
           <div class="methods" role="radiogroup" aria-label="Cách thanh toán">
-            <label class="method"><input type="radio" name="pay" value="transfer" ${checked('transfer')}><strong>Chuyển khoản trước</strong><span>Quét mã QR, số tiền và nội dung đã điền sẵn.</span></label>
-            <label class="method"><input type="radio" name="pay" value="cod" ${checked('cod')}><strong>Ship COD</strong><span>Trả ${money(o.total)} khi nhận hàng.</span></label>
+            <label class="method"><input type="radio" name="pay" value="transfer" ${checked('transfer')}><strong>Chuyển khoản trước</strong><span>Quét mã QR, số tiền và nội dung đã điền sẵn.${later ? ' Số tiền chưa gồm phí ship.' : ''}</span></label>
+            <label class="method"><input type="radio" name="pay" value="cod" ${checked('cod')}><strong>Ship COD</strong><span>${later ? 'Phí ship chưa tính, bạn nhắn fanpage MOMORA để chốt đơn.' : `Trả ${money(o.total)} khi nhận hàng.`}</span></label>
           </div>
           <div class="qr" data-qr ${state.payment === 'transfer' ? '' : 'hidden'}>
             ${qr ? `<img src="${qr}" alt="Mã QR chuyển khoản ${money(o.total)}, nội dung ${o.code}" width="220" height="250">`
@@ -248,7 +276,7 @@
             <div>
               <p class="qr__note">Khách yêu để ý không cần chỉnh sửa số tiền và nội dung chuyển khoản mặc định đâu nha</p>
               <dl>
-                <dt>Số tiền</dt><dd>${money(o.total)}</dd>
+                <dt>Số tiền</dt><dd>${money(o.total)}${later ? ' (chưa gồm phí ship)' : ''}</dd>
                 <dt>Nội dung</dt><dd>${o.code}</dd>
                 ${cfg.BANK.accountName ? `<dt>Chủ tài khoản</dt><dd>${cfg.BANK.accountName}</dd>` : ''}
               </dl>
@@ -299,10 +327,10 @@
       await O.call({
         action: 'submit', code,
         name: state.info.name, phone: O.normalizePhone(state.info.phone), address: state.info.address,
-        items: lineItems(), payment: state.payment,
+        items: lineItems(), payment: state.payment, zone: state.info.zone,
       });
       bar.style.width = '100%';
-      state.done = { code, total: state.order.total, payment: state.payment };
+      state.done = { code, total: state.order.total, payment: state.payment, zone: state.info.zone };
       try { localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code, at: Date.now() })); } catch { /* không lưu được cũng không sao */ }
       state.photos.forEach((list) => list.forEach((p) => URL.revokeObjectURL(p.url)));
       state.photos.clear();
@@ -319,6 +347,11 @@
   }
 
   // ---------- Bước 4: hoàn tất (lời nhắn đúng như doc) ----------
+  function doneNote(d) {
+    const later = d.zone === 'khac';
+    if (d.payment === 'cod') return later ? 'Phí ship chưa tính: bạn nhắn fanpage để MOMORA báo phí ship và chốt đơn nhé.' : `Bạn thanh toán ${money(d.total)} khi nhận hàng.`;
+    return later ? 'Nhóm kiểm tra tiền đã vào rồi mới in sổ. Phí ship MOMORA sẽ báo qua fanpage.' : 'Nhóm kiểm tra tiền đã vào rồi mới in sổ cho bạn.';
+  }
   function renderDone() {
     const d = state.done;
     if (!d) return go(0);
@@ -332,7 +365,7 @@
         <a class="btn" href="${O.messengerUrl(cfg.FACEBOOK_PAGE, d.code)}" target="_blank" rel="noopener">Nhắn tin cho MOMORA</a>
         <button class="btn btn--ghost" type="button" data-copy>Sao chép mã đơn</button>
       </div>
-      <p class="line__meta">${d.payment === 'cod' ? `Bạn thanh toán ${money(d.total)} khi nhận hàng.` : 'Nhóm kiểm tra tiền đã vào rồi mới in sổ cho bạn.'}</p>
+      <p class="line__meta">${doneNote(d)}</p>
       <a class="link" href="san-pham.html">Xem thêm sản phẩm</a>
     </div>`;
   }
@@ -368,6 +401,10 @@
     } else if (t.matches('[data-file]')) {
       addFiles(t.closest('[data-upload]').dataset.upload, t.files);
       t.value = '';
+    } else if (t.name === 'zone') {
+      state.info.zone = t.value;
+      app.querySelector('#f-address').placeholder = addressHint();
+      app.querySelector('.summary').outerHTML = summaryHtml(clientTotals());
     } else if (t.name === 'pay') {
       state.payment = t.value;
       app.querySelector('[data-qr]').hidden = t.value !== 'transfer';
@@ -392,6 +429,13 @@
   // còn ảnh chưa gửi mà rời trang thì hỏi lại, tránh mất ảnh đã chọn
   window.addEventListener('beforeunload', (e) => {
     if (state.step > 0 && state.step < 3 && state.photos.size) e.preventDefault();
+  });
+
+  // Nút "Quay lại" đầu trang: đang ở bước Thông tin / Thanh toán thì lùi 1 bước giống nút Quay lại cuối trang
+  document.querySelector('[data-page-back]').addEventListener('click', (e) => {
+    if (state.step !== 1 && state.step !== 2) return;
+    e.preventDefault();
+    if (!state.busy) go(state.step - 1);
   });
 
   render();

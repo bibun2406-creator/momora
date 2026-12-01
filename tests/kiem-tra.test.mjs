@@ -22,11 +22,13 @@ function browser() {
   return ctx;
 }
 
-test('định dạng tiền và tổng đơn có phí ship', () => {
+test('định dạng tiền và tổng đơn theo khu vực giao', () => {
   const w = browser();
   assert.equal(w.MOMORA.money(36000), '36.000đ');
-  assert.deepEqual({ ...w.MOMORA_ORDER.totals([{ price: 36000, qty: 2 }, { price: 36000, qty: 1 }]) }, { subtotal: 108000, ship: 10000, total: 118000 });
-  assert.deepEqual({ ...w.MOMORA_ORDER.totals([]) }, { subtotal: 0, ship: 0, total: 0 });
+  const lines = [{ price: 79000, qty: 1 }, { price: 15000, qty: 2 }];
+  assert.deepEqual({ ...w.MOMORA_ORDER.totals(lines, 'lang-dai-hoc') }, { subtotal: 109000, ship: 0, total: 109000 });
+  assert.deepEqual({ ...w.MOMORA_ORDER.totals(lines, 'khac') }, { subtotal: 109000, ship: null, total: 109000 });
+  assert.deepEqual({ ...w.MOMORA_ORDER.totals(lines) }, { subtotal: 109000, ship: null, total: 109000 }); // chưa chọn khu vực
 });
 
 test('giỏ hàng: gộp cùng phân loại, sửa số lượng, xóa', () => {
@@ -67,10 +69,20 @@ test('bảng giá trong Apps Script khớp với web, server tự tính tiền',
   const w = browser();
   const gs = { console };
   vm.createContext(gs);
-  vm.runInContext(read('apps-script/Code.gs') + '\nthis.PRICES = PRICES; this.priceItems = priceItems;', gs);
-  for (const p of w.MOMORA_PRODUCTS) assert.equal(gs.PRICES[p.id], p.price, `giá ${p.id} lệch giữa data.js và Code.gs`);
-  const t = gs.priceItems([{ id: 'combo-couple', variant: '5 trang', qty: 2 }]);
-  assert.equal(t.total, 36000 * 2 + 10000);
-  assert.throws(() => gs.priceItems([{ id: 'khong-co', qty: 1 }]));
-  assert.throws(() => gs.priceItems([{ id: 'combo-couple', variant: '5 trang', qty: 0 }]));
+  vm.runInContext(read('apps-script/Code.gs') + '\nthis.PRICES = PRICES; this.priceItems = priceItems; this.ZONES = ZONES; this.VARIANTS = VARIANTS;', gs);
+  for (const p of w.MOMORA_PRODUCTS) {
+    assert.equal(gs.PRICES[p.id], p.price, `giá ${p.id} lệch giữa data.js và Code.gs`);
+    for (const v of p.variants) assert.ok(gs.VARIANTS.includes(v), `phân loại "${v}" của ${p.id} chưa có trong VARIANTS của Code.gs`);
+  }
+
+  const items = [{ id: 'combo-couple', variant: '', qty: 2 }];
+  for (const zone of Object.keys(gs.ZONES)) {
+    const t = gs.priceItems(items, zone);
+    const web = w.MOMORA_ORDER.totals([{ price: 99000, qty: 2 }], zone);
+    assert.equal(t.total, web.total, `tổng tiền khu vực ${zone} lệch giữa web và Code.gs`);
+    assert.equal(t.ship, web.ship, `phí ship khu vực ${zone} lệch giữa web và Code.gs`);
+  }
+  assert.throws(() => gs.priceItems(items, ''), /khu vực/);
+  assert.throws(() => gs.priceItems([{ id: 'khong-co', qty: 1 }], 'khac'));
+  assert.throws(() => gs.priceItems([{ id: 'combo-couple', variant: '', qty: 0 }], 'khac'));
 });
