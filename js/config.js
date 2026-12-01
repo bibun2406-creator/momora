@@ -5,9 +5,10 @@ window.MOMORA_CONFIG = {
 
   // Tài khoản nhận chuyển khoản. qrText: chữ đọc ra từ mã QR nhận tiền gốc (quét bằng Google Lens hoặc app quét QR
   // rồi sao chép nguyên văn). Web giữ nguyên mã này, chỉ thêm số tiền và mã đơn. Để trống = không hiện QR.
-  // Đang dùng mã QR Quỹ MoMo của nhóm (tài khoản PSG2633511900000056).
+  // Đang dùng mã QR nhận tiền Vietcombank của nhóm (tài khoản 1061919110). Không dùng QR Quỹ MoMo:
+  // app MoMo mở trang Góp quỹ nhưng bỏ qua số tiền và nội dung trong mã.
   BANK: {
-    qrText: '00020101021138630010A000000727013300069710250119PSG26335119000000560208QRIBFTTA53037045802VN62570335mp_183821544_45nreiian317aqvptizdqr0514MM_fund_detail63048C73',
+    qrText: '00020101021138540010A00000072701240006970436011010619191100208QRIBFTTA53037045802VN63042F90',
     accountName: 'BUI THI BAO NGOC', // tên hiện cạnh mã QR
   },
 
