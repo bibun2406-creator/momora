@@ -18,12 +18,34 @@
     return { subtotal, ship, total: subtotal + (ship || 0) };
   }
 
-  // Ảnh QR VietQR đã điền sẵn số tiền và nội dung chuyển khoản (= mã đơn)
-  function qrUrl(bank, amount, code) {
-    if (!bank || !bank.bankId || !bank.accountNo) return '';
-    const q = new URLSearchParams({ amount: String(amount), addInfo: code });
-    if (bank.accountName) q.set('accountName', bank.accountName);
-    return `https://img.vietqr.io/image/${encodeURIComponent(bank.bankId)}-${encodeURIComponent(bank.accountNo)}-compact2.png?${q}`;
+  // Mã QR chuyển khoản (chuẩn VietQR/EMVCo): chuỗi các trường "ID 2 số + độ dài 2 số + giá trị", cuối là mã kiểm tra CRC.
+  // Lấy nguyên mã QR nhận tiền gốc (giữ các trường riêng của MoMo để app MoMo mở đúng Quỹ),
+  // chỉ thêm số tiền (54) và nội dung chuyển khoản = mã đơn (62.08), rồi tính lại CRC.
+  const field = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  function parseFields(s) {
+    const out = [];
+    for (let i = 0; i + 4 <= s.length; i += 4 + Number(s.slice(i + 2, i + 4))) out.push([s.slice(i, i + 2), s.slice(i + 4, i + 4 + Number(s.slice(i + 2, i + 4)))]);
+    return out;
+  }
+  function crc16(s) { // CRC-16/CCITT-FALSE theo chuẩn EMVCo
+    let c = 0xffff;
+    for (let i = 0; i < s.length; i++) {
+      c ^= s.charCodeAt(i) << 8;
+      for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff;
+    }
+    return c.toString(16).toUpperCase().padStart(4, '0');
+  }
+  function qrText(base, amount, code) {
+    if (!base) return '';
+    const put = (list, id, v) => { const f = list.find(([k]) => k === id); if (f) f[1] = v; else list.push([id, v]); list.sort((a, b) => a[0].localeCompare(b[0])); };
+    const top = parseFields(base).filter(([id]) => id !== '63');
+    put(top, '01', '12'); // 12 = mã dùng một lần, có số tiền
+    put(top, '54', String(amount));
+    const extra = parseFields((top.find(([id]) => id === '62') || ['', ''])[1]);
+    put(extra, '08', code);
+    put(top, '62', extra.map(([id, v]) => field(id, v)).join(''));
+    const body = top.map(([id, v]) => field(id, v)).join('') + '6304';
+    return body + crc16(body);
   }
 
   const messengerUrl = (page, code) => `https://m.me/${encodeURIComponent(page)}?text=${encodeURIComponent(code)}`;
@@ -71,5 +93,5 @@
     return data;
   }
 
-  window.MOMORA_ORDER = { normalizePhone, totals, qrUrl, messengerUrl, compressImage, call, isDemo: () => !cfg.APPS_SCRIPT_URL };
+  window.MOMORA_ORDER = { normalizePhone, totals, qrText, crc16, messengerUrl, compressImage, call, isDemo: () => !cfg.APPS_SCRIPT_URL };
 })();

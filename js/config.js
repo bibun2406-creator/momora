@@ -3,13 +3,12 @@ window.MOMORA_CONFIG = {
   // Link "Ứng dụng web" sau khi triển khai Apps Script. Để trống = chế độ thử (đơn không được gửi đi).
   APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbwxTUjIOc2CULfPa9mcGnuQlpRbRF6duiGjR4lM5TytK2uMKNNctxpqnUFGLMHoKkCJSg/exec',
 
-  // Tài khoản nhận chuyển khoản, dùng để tạo mã QR VietQR.
-  // bankId: mã ngân hàng viết tắt theo VietQR, ví dụ 'VCB', 'MB', 'TCB', 'ACB', 'VPB', 'TPB'; hoặc mã số BIN, ví MoMo là '971025'.
-  // Thông tin lấy từ mã QR Quỹ MoMo của nhóm (đọc mã QR ra: BIN 971025, tài khoản PSG...).
+  // Tài khoản nhận chuyển khoản. qrText: chữ đọc ra từ mã QR nhận tiền gốc (quét bằng Google Lens hoặc app quét QR
+  // rồi sao chép nguyên văn). Web giữ nguyên mã này, chỉ thêm số tiền và mã đơn. Để trống = không hiện QR.
+  // Đang dùng mã QR Quỹ MoMo của nhóm (tài khoản PSG2633511900000056).
   BANK: {
-    bankId: '971025',
-    accountNo: 'PSG2633511900000056',
-    accountName: 'BUI THI BAO NGOC', // viết HOA không dấu, ví dụ 'NGUYEN VAN A'
+    qrText: '00020101021138630010A000000727013300069710250119PSG26335119000000560208QRIBFTTA53037045802VN62570335mp_183821544_45nreiian317aqvptizdqr0514MM_fund_detail63048C73',
+    accountName: 'BUI THI BAO NGOC', // tên hiện cạnh mã QR
   },
 
   FACEBOOK_PAGE: 'momora.template', // phần cuối của link facebook.com/momora.template

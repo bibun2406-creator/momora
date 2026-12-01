@@ -258,7 +258,14 @@
   function renderPay() {
     const o = state.order;
     if (!o) return go(1);
-    const qr = O.qrUrl(cfg.BANK, o.total, o.code);
+    const qrData = O.qrText(cfg.BANK.qrText, o.total, o.code);
+    let qr = '';
+    if (qrData && window.qrcode) { // thư viện vẽ QR tải từ CDN; không tải được thì hiện lời nhắn nhắn page
+      const q = window.qrcode(0, 'M');
+      q.addData(qrData);
+      q.make();
+      qr = q.createDataURL(8, 32);
+    }
     const later = state.info.zone === 'khac'; // phí ship chưa tính, chốt qua fanpage
     const checked = (v) => (state.payment === v ? 'checked' : '');
     app.innerHTML = `${demoNotice()}<div class="checkout">
@@ -271,7 +278,7 @@
             <label class="method"><input type="radio" name="pay" value="cod" ${checked('cod')}><strong>Ship COD</strong><span>${later ? 'Phí ship chưa tính, bạn nhắn fanpage MOMORA để chốt đơn.' : `Trả ${money(o.total)} khi nhận hàng.`}</span></label>
           </div>
           <div class="qr" data-qr ${state.payment === 'transfer' ? '' : 'hidden'}>
-            ${qr ? `<img src="${qr}" alt="Mã QR chuyển khoản ${money(o.total)}, nội dung ${o.code}" width="220" height="250">`
+            ${qr ? `<img src="${qr}" alt="Mã QR chuyển khoản ${money(o.total)}, nội dung ${o.code}" width="220" height="220">`
               : '<p class="notice">Mã QR đang được cập nhật. Sau khi đặt hàng, bạn nhắn page MOMORA để nhận thông tin chuyển khoản nhé.</p>'}
             <div>
               <p class="qr__note">Khách yêu để ý không cần chỉnh sửa số tiền và nội dung chuyển khoản mặc định đâu nha</p>

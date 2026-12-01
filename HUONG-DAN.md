@@ -48,21 +48,23 @@ Ví dụ: khách An đặt hàng thì Drive có thư mục `MMR001` chứa ảnh
 - **Đang đặt:** khách đã bấm "Tiếp theo" và nhận mã đơn, nhưng chưa bấm "Đặt hàng". Đơn bị bỏ dở thì bạn có thể xóa dòng.
 - **Mới:** khách đã đặt xong. Nhóm chờ khách nhắn page rồi làm tiếp bước 3 đến 5 (duyệt mẫu, xác nhận, in và giao).
 
-## 3. Điền tài khoản ngân hàng để hiện QR
+## 3. Điền tài khoản nhận tiền để hiện QR
 
-Mở `js/config.js` và sửa phần `BANK`:
+Web lấy **mã QR nhận tiền gốc** của nhóm (QR Quỹ MoMo, QR ngân hàng...), giữ nguyên rồi thêm **số tiền = tổng đơn** và **nội dung = mã đơn** (ví dụ MMR001) cho từng đơn. Nhờ giữ nguyên mã gốc, quét bằng app MoMo vẫn mở đúng Quỹ.
+
+1. Đọc chữ trong mã QR gốc: mở Google Lens (hoặc app quét QR bất kỳ) quét ảnh QR, chọn sao chép chữ. Chữ có dạng `000201010211...6304XXXX`.
+2. Mở `js/config.js`, dán chữ đó vào `qrText` trong phần `BANK`, và sửa `accountName` (tên hiện cạnh mã QR):
 
 ```js
 BANK: {
-  bankId: 'MB',               // mã ngân hàng theo VietQR: VCB, MB, TCB, ACB, VPB, TPB, BIDV, ...
-  accountNo: '0123456789',    // số tài khoản nhận tiền
-  accountName: 'NGUYEN VAN A' // tên chủ tài khoản, viết HOA không dấu
+  qrText: '00020101021138...6304XXXX', // chữ đọc ra từ mã QR gốc, dán nguyên văn
+  accountName: 'NGUYEN VAN A',         // tên chủ tài khoản
 },
 ```
 
-Khi khách chọn "Chuyển khoản trước", mã QR sẽ tự điền **số tiền = tổng đơn** và **nội dung = mã đơn** (ví dụ MMR001). Nếu chưa điền tài khoản, web hiện lời nhắn để khách nhắn page hỏi thông tin chuyển khoản.
+3. Quét thử mã QR ở bước Thanh toán bằng **app MoMo** và **app ngân hàng**, xem tên người nhận, số tiền, nội dung đã đúng chưa.
 
-**Nhận tiền qua Quỹ MoMo (đang dùng):** `bankId: '971025'` (mã của ví MoMo) và `accountNo` là mã tài khoản bắt đầu bằng `PSG...`, ghi dưới mã QR Quỹ trong app MoMo. Đổi sang Quỹ hoặc tài khoản khác thì sửa 3 dòng trong `BANK`, rồi quét thử mã QR ở bước Thanh toán bằng app ngân hàng để xem tên người nhận, số tiền, nội dung đã đúng chưa.
+Để trống `qrText` thì web không hiện QR mà nhắc khách nhắn page hỏi thông tin chuyển khoản.
 
 ## 4. Đổi giá, tên sản phẩm, ảnh
 

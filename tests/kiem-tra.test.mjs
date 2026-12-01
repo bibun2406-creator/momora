@@ -55,12 +55,17 @@ test('số điện thoại Việt Nam', () => {
   assert.equal(normalizePhone('abc'), null);
 });
 
-test('link QR VietQR và Messenger', () => {
-  const { qrUrl, messengerUrl } = browser().MOMORA_ORDER;
-  assert.equal(qrUrl({ bankId: '', accountNo: '' }, 46000, 'MMR001'), '');
+test('mã QR chuyển khoản và link Messenger', () => {
+  const { qrText, crc16, messengerUrl } = browser().MOMORA_ORDER;
+  // mã QR Quỹ MoMo gốc (CRC 8C73) và một mã do VietQR tạo (CRC 9560): CRC tự tính phải khớp
+  const momo = '00020101021138630010A000000727013300069710250119PSG26335119000000560208QRIBFTTA53037045802VN62570335mp_183821544_45nreiian317aqvptizdqr0514MM_fund_detail63048C73';
+  assert.equal(crc16(momo.slice(0, -4)), '8C73');
+  assert.equal(crc16('00020101021238630010A000000727013300069710250119PSG26335119000000560208QRIBFTTA530370454061090005802VN62100806MMR0016304'), '9560');
+  assert.equal(qrText('', 46000, 'MMR001'), '');
+  // giữ nguyên tài khoản và 2 trường riêng của MoMo, thêm số tiền + mã đơn, đổi sang mã dùng một lần
   assert.equal(
-    qrUrl({ bankId: 'MB', accountNo: '0123456789', accountName: 'NGUYEN VAN A' }, 46000, 'MMR001'),
-    'https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=46000&addInfo=MMR001&accountName=NGUYEN+VAN+A',
+    qrText(momo, 178000, 'MMR003'),
+    '00020101021238630010A000000727013300069710250119PSG26335119000000560208QRIBFTTA530370454061780005802VN62670335mp_183821544_45nreiian317aqvptizdqr0514MM_fund_detail0806MMR0036304B0C8',
   );
   assert.equal(messengerUrl('momora.template', 'MMR001'), 'https://m.me/momora.template?text=MMR001');
 });
