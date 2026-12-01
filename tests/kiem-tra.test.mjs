@@ -91,3 +91,16 @@ test('bảng giá trong Apps Script khớp với web, server tự tính tiền',
   assert.throws(() => gs.priceItems([{ id: 'khong-co', qty: 1 }], 'khac'));
   assert.throws(() => gs.priceItems([{ id: 'combo-couple', variant: '', qty: 0 }], 'khac'));
 });
+
+test('4 trang HTML tải CSS/JS cùng một số phiên bản ?v=', () => {
+  // Trình duyệt giữ mỗi file 10 phút: trang mới phải trỏ tới bản CSS/JS mới, không thì lẫn file cũ với mới (ví dụ mất mã QR)
+  const versions = new Set();
+  for (const page of ['index.html', 'san-pham.html', 'chi-tiet.html', 'gio-hang.html']) {
+    for (const [, url] of read(page).matchAll(/(?:href|src)="((?:css|js)\/[^"]+)"/g)) {
+      const v = url.split('?v=')[1];
+      assert.ok(v, `${page}: ${url} thiếu ?v=`);
+      versions.add(v);
+    }
+  }
+  assert.equal(versions.size, 1, `các trang đang dùng nhiều số phiên bản khác nhau: ${[...versions].join(', ')}`);
+});

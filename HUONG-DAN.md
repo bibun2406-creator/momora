@@ -93,6 +93,7 @@ BANK: {
    - Bấm **Save**.
 4. Đợi 1 đến 2 phút, link web hiện ở đầu trang Pages, có dạng `https://<tên-github>.github.io/momora/`.
 5. Mỗi lần sửa web, bạn upload lại file đã sửa. Trình duyệt có thể giữ bản cũ khoảng 10 phút.
+   - Sửa file trong `css/` hoặc `js/` thì đổi số sau `?v=` (ví dụ `?v=20261202` thành ngày sửa) ở cả 4 file `.html`, dùng **Tìm và thay thế** trong VS Code (Ctrl + Shift + H). Như vậy trình duyệt của khách tải bộ file mới cùng lúc, không bị lẫn file cũ với mới.
 
 ## 6. Những điều cần biết
 
